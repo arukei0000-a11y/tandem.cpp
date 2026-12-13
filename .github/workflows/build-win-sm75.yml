@@ -8,13 +8,13 @@ jobs:
     runs-on: windows-2022
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
-      - name: Setup CUDA 12.8
-        uses: Jimver/cuda-toolkit@v0.2.21
+      - name: Install CUDA 12.4
+        uses: ./.github/actions/windows-setup-cuda
         with:
-          cuda: '12.8.1'
-          sub-packages: '["nvcc", "cudart", "cublas", "cublas_dev", "visual_studio_integration"]'
+          cuda_version: '12.4'
+          cuda_arch: x64
 
       - name: Install Ninja
         run: choco install ninja --yes --no-progress
@@ -25,6 +25,7 @@ jobs:
           call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64
           cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ^
             -DGGML_CUDA=ON -DGGML_CUDA_GRAPHS=ON ^
+            -DGGML_CUDA_CCCL_VERSION=v3.4.3 ^
             -DCMAKE_CUDA_ARCHITECTURES=75 ^
             -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON ^
             -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
@@ -44,6 +45,6 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tandem-win-x64-cuda128-sm75
+          name: tandem-win-x64-cuda124-sm75
           path: dist/
           retention-days: 7
