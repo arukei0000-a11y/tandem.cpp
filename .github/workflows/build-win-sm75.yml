@@ -1,0 +1,49 @@
+name: Build tandem.cpp Windows CUDA sm_75
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup CUDA 12.8
+        uses: Jimver/cuda-toolkit@v0.2.21
+        with:
+          cuda: '12.8.1'
+          sub-packages: '["nvcc", "cudart", "cublas", "cublas_dev", "visual_studio_integration"]'
+
+      - name: Install Ninja
+        run: choco install ninja --yes --no-progress
+
+      - name: Configure and Build
+        shell: cmd
+        run: |
+          call "C:\Program Files\Microsoft Visual Studio\2022\Enterprise\VC\Auxiliary\Build\vcvarsall.bat" x64
+          cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Release ^
+            -DGGML_CUDA=ON -DGGML_CUDA_GRAPHS=ON ^
+            -DCMAKE_CUDA_ARCHITECTURES=75 ^
+            -DGGML_NATIVE=OFF -DGGML_AVX2=ON -DGGML_FMA=ON -DGGML_F16C=ON ^
+            -DLLAMA_BUILD_TESTS=OFF -DLLAMA_BUILD_EXAMPLES=OFF
+          cmake --build build --config Release -j --target llama-server
+
+      - name: Package dist
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item build\bin\*.exe dist\ -ErrorAction SilentlyContinue
+          Copy-Item build\bin\*.dll dist\ -ErrorAction SilentlyContinue
+          Copy-Item "$env:CUDA_PATH\bin\cudart64_12.dll" dist\ -ErrorAction SilentlyContinue
+          Copy-Item "$env:CUDA_PATH\bin\cublas64_12.dll" dist\ -ErrorAction SilentlyContinue
+          Copy-Item "$env:CUDA_PATH\bin\cublasLt64_12.dll" dist\ -ErrorAction SilentlyContinue
+          Get-ChildItem dist
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tandem-win-x64-cuda128-sm75
+          path: dist/
+          retention-days: 7
